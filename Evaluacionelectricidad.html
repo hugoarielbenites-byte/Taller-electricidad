@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego Evaluativo - Taller de Electricidad I</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 800px;
+            padding: 30px;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        h1 {
+            color: #1a2a6c;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        h2 {
+            color: #b21f1f;
+            margin: 15px 0;
+        }
+        
+        .screen {
+            display: none;
+        }
+        
+        .active {
+            display: block;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            margin: 15px 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background-color: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .option-btn:hover {
+            background-color: #e9ecef;
+            border-color: #1a2a6c;
+        }
+        
+        .timer {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #b21f1f;
+            margin: 15px 0;
+        }
+        
+        .score {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #1a2a6c;
+            margin: 10px 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 20px;
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .question {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            font-weight: 600;
+        }
+        
+        .feedback {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+        
+        .correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .result-item {
+            margin: 10px 0;
+            padding: 10px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .final-score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #1a2a6c;
+            margin: 20px 0;
+        }
+        
+        .rank {
+            font-size: 1.5rem;
+            color: #b21f1f;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Pantalla de inicio -->
+        <div id="start-screen" class="screen active">
+            <h1>⚡ Juego de Electricidad ⚡</h1>
+            <p>Demuestra tus conocimientos sobre conceptos básicos de electricidad</p>
+            <p>Tendrás 90 segundos para responder la mayor cantidad de preguntas</p>
+            <p>¡Cada respuesta correcta suma puntos!</p>
+            <button id="start-btn" class="btn">Comenzar Juego</button>
+        </div>
+        
+        <!-- Pantalla de juego -->
+        <div id="game-screen" class="screen">
+            <div class="timer">Tiempo: <span id="time">90</span>s</div>
+            <div class="score">Puntos: <span id="points">0</span></div>
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <div class="question" id="question"></div>
+            <div id="options"></div>
+            <div id="feedback"></div>
+        </div>
+        
+        <!-- Pantalla de resultados -->
+        <div id="result-screen" class="screen">
+            <h1>¡Juego Terminado!</h1>
+            <div class="final-score">Puntuación: <span id="final-score">0</span></div>
+            <div class="rank" id="rank"></div>
+            <h2>Resumen:</h2>
+            <div id="results"></div>
+            <button id="restart-btn" class="btn">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Preguntas y respuestas basadas en el PDF
+        const questions = [
+            {
+                question: "¿Qué es la energía eléctrica?",
+                options: [
+                    "Una forma de energía que no podemos ver pero sí sentir sus efectos",
+                    "Un tipo de energía que solo existe en las centrales eléctricas",
+                    "La capacidad de los electrones para moverse libremente",
+                    "La energía que se produce al frotar dos materiales"
+                ],
+                correct: 0,
+                points: 10
+            },
+            {
+                question: "¿Cuál es la partícula del átomo responsable de los fenómenos eléctricos?",
+                options: [
+                    "Protón",
+                    "Neutrón",
+                    "Electrón",
+                    "Núcleo"
+                ],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "¿Qué instrumento se utiliza para medir la intensidad de la corriente eléctrica?",
+                options: [
+                    "Voltímetro",
+                    "Amperímetro",
+                    "Óhmetro",
+                    "Multímetro"
+                ],
+                correct: 1,
+                points: 10
+            },
+            {
+                question: "¿Qué tipo de corriente eléctrica utilizamos en nuestras casas?",
+                options: [
+                    "Corriente continua",
+                    "Corriente alterna",
+                    "Corriente directa",
+                    "Corriente pulsante"
+                ],
+                correct: 1,
+                points: 10
+            },
+            {
+                question: "¿Qué es un circuito eléctrico?",
+                options: [
+                    "Un conjunto de cables conectados entre sí",
+                    "Un recorrido cerrado por el que circula corriente eléctrica",
+                    "Un dispositivo que genera energía eléctrica",
+                    "Un sistema de protección contra cortocircuitos"
+                ],
+                correct: 1,
+                points: 10
+            },
+            {
+                question: "¿Qué elementos de protección se utilizan para proteger a las personas de fugas de corriente?",
+                options: [
+                    "Fusibles y interruptores termomagnéticos",
+                    "Interruptor diferencial y puesta a tierra",
+                    "Portalámparas y tomacorrientes",
+                    "Cables y conductores"
+                ],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "Según la Ley de Ohm, ¿cómo se calcula la intensidad de corriente?",
+                options: [
+                    "I = V * R",
+                    "I = V / R",
+                    "I = R / V",
+                    "I = V + R"
+                ],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "¿Qué herramienta de uso eléctrico debe tener siempre empuñadura aislada?",
+                options: [
+                    "Martillo",
+                    "Destornillador",
+                    "Alicate",
+                    "Todas las anteriores"
+                ],
+                correct: 3,
+                points: 10
+            },
+            {
+                question: "¿Qué efecto produce la corriente eléctrica al pasar por el cuerpo humano?",
+                options: [
+                    "Solo quemaduras superficiales",
+                    "Fibrilación ventricular, asfixia, tetanización muscular",
+                    "Aumento de la capacidad intelectual",
+                    "Mejora la circulación sanguínea"
+                ],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "¿Qué es un empalme eléctrico?",
+                options: [
+                    "Un tipo de herramienta para cortar cables",
+                    "La unión de dos o más conductores para facilitar la continuidad de la corriente",
+                    "Un dispositivo de protección contra cortocircuitos",
+                    "Un tipo de interruptor"
+                ],
+                correct: 1,
+                points: 10
+            }
+        ];
+
+        // Variables del juego
+        let currentQuestion = 0;
+        let score = 0;
+        let timeLeft = 90;
+        let timer;
+        let userAnswers = [];
+
+        // Elementos DOM
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const timeDisplay = document.getElementById('time');
+        const pointsDisplay = document.getElementById('points');
+        const questionDisplay = document.getElementById('question');
+        const optionsDisplay = document.getElementById('options');
+        const feedbackDisplay = document.getElementById('feedback');
+        const progressBar = document.getElementById('progress');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const resultsDisplay = document.getElementById('results');
+        const rankDisplay = document.getElementById('rank');
+
+        // Iniciar juego
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        function startGame() {
+            currentQuestion = 0;
+            score = 0;
+            timeLeft = 90;
+            userAnswers = [];
+            
+            // Mostrar pantalla de juego
+            startScreen.classList.remove('active');
+            resultScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+            
+            // Actualizar displays
+            pointsDisplay.textContent = score;
+            timeDisplay.textContent = timeLeft;
+            
+            // Iniciar temporizador
+            clearInterval(timer);
+            timer = setInterval(updateTimer, 1000);
+            
+            // Cargar primera pregunta
+            loadQuestion();
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            timeDisplay.textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                endGame();
+            }
+        }
+
+        function loadQuestion() {
+            // Actualizar barra de progreso
+            progressBar.style.width = `${(currentQuestion / questions.length) * 100}%`;
+            
+            // Mostrar pregunta actual
+            const question = questions[currentQuestion];
+            questionDisplay.textContent = question.question;
+            
+            // Limpiar opciones anteriores
+            optionsDisplay.innerHTML = '';
+            feedbackDisplay.innerHTML = '';
+            feedbackDisplay.className = '';
+            
+            // Crear botones de opciones
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'option-btn';
+                button.addEventListener('click', () => checkAnswer(index));
+                optionsDisplay.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            const question = questions[currentQuestion];
+            const isCorrect = selectedIndex === question.correct;
+            
+            // Guardar respuesta del usuario
+            userAnswers.push({
+                question: question.question,
+                userAnswer: question.options[selectedIndex],
+                correctAnswer: question.options[question.correct],
+                isCorrect: isCorrect
+            });
+            
+            // Mostrar retroalimentación
+            if (isCorrect) {
+                score += question.points;
+                pointsDisplay.textContent = score;
+                feedbackDisplay.textContent = '¡Correcto! +' + question.points + ' puntos';
+                feedbackDisplay.className = 'feedback correct';
+            } else {
+                feedbackDisplay.textContent = 'Incorrecto. La respuesta correcta es: ' + question.options[question.correct];
+                feedbackDisplay.className = 'feedback incorrect';
+            }
+            
+            // Avanzar a la siguiente pregunta después de un breve delay
+            setTimeout(() => {
+                currentQuestion++;
+                
+                if (currentQuestion < questions.length) {
+                    loadQuestion();
+                } else {
+                    // Si no hay más preguntas, terminar el juego
+                    clearInterval(timer);
+                    endGame();
+                }
+            }, 1500);
+        }
+
+        function endGame() {
+            // Ocultar pantalla de juego y mostrar resultados
+            gameScreen.classList.remove('active');
+            resultScreen.classList.add('active');
+            
+            // Mostrar puntuación final
+            finalScoreDisplay.textContent = score;
+            
+            // Determinar rango basado en la puntuación
+            let rank = '';
+            if (score >= 120) {
+                rank = '¡Experto en Electricidad! ⚡';
+            } else if (score >= 80) {
+                rank = '¡Buen Conocimiento! 👍';
+            } else if (score >= 50) {
+                rank = '¡Aprendiz en Progreso! 📚';
+            } else {
+                rank = '¡Necesitas Estudiar Más! 😅';
+            }
+            rankDisplay.textContent = rank;
+            
+            // Mostrar resumen de respuestas
+            resultsDisplay.innerHTML = '';
+            userAnswers.forEach((answer, index) => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+                
+                resultItem.innerHTML = `
+                    <p><strong>Pregunta ${index + 1}:</strong> ${answer.question}</p>
+                    <p class="${answer.isCorrect ? 'correct' : 'incorrect'}">
+                        Tu respuesta: ${answer.userAnswer} 
+                        ${answer.isCorrect ? '✅' : '❌'}
+                    </p>
+                    ${!answer.isCorrect ? `<p>Respuesta correcta: ${answer.correctAnswer}</p>` : ''}
+                `;
+                
+                resultsDisplay.appendChild(resultItem);
+            });
+        }
+    </script>
+</body>
+</html>
